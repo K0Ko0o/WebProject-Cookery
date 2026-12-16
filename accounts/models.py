@@ -27,7 +27,7 @@ class AppUser(AbstractBaseUser, PermissionsMixin):
     objects = AppUserManager()
 
     def is_fridge_owner(self, fridge):
-        return self.fridge_memberships.filte(
+        return self.fridge_memberships.filter(
             fridge=fridge,
             role='owner'
         ).exists()

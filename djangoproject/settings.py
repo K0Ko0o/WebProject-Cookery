@@ -46,7 +46,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'crispy_bootstrap5',
-    'crispy_forms'
+    'crispy_forms',
+    'rest_framework'
 ] + PROJECT_APPS
 
 MIDDLEWARE = [
