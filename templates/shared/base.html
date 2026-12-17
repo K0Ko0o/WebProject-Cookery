@@ -10,5 +10,44 @@
 
     {% include 'shared/footer.html' %}
 
+<script>
+  (function () {
+    const accessToken = localStorage.getItem('accessToken');
+    const authItems = document.querySelectorAll('.auth-only');
+    const guestItems = document.querySelectorAll('.guest-only');
+
+    if (accessToken) {
+      authItems.forEach((el) => (el.style.display = ''));
+      guestItems.forEach((el) => (el.style.display = 'none'));
+    } else {
+      authItems.forEach((el) => (el.style.display = 'none'));
+      guestItems.forEach((el) => (el.style.display = ''));
+    }
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async function () {
+        const refreshToken = localStorage.getItem('refreshToken');
+
+        if (refreshToken) {
+          try {
+            await fetch("{% url 'accounts:token_blacklist' %}", {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refresh: refreshToken }),
+            });
+          } catch (err) {
+            console.error('Token blacklist failed:', err);
+          }
+        }
+
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('username');
+        window.location.href = "{% url 'common:homepage' %}";
+      });
+    }
+  })();
+</script>
 </body>
 </html>
