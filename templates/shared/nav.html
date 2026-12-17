@@ -1,27 +1,27 @@
-<header class="header">
+<header>
     <div class="container nav-container">
         <a href="{% url 'common:homepage' %}" class="logo">Mandja</a>
-
-        <button class="mobile-toggle" id="menuToggle" aria-label="Toggle navigation">
-            &#9776;
-        </button>
 
         <ul class="nav-links" id="navLinks">
             <li><a href="{% url 'common:homepage' %}" class="active">Home</a></li>
             <li><a href="{% url 'recipe:list' %}">Recipes</a></li>
             <li><a href="{% url 'ingredient:list' %}">Ingredients</a></li>
 
-
-            <li class="auth-only" style="display: none;"><a href="{% url 'recipe:create' %}">Add Recipe</a></li>
-            <li class="auth-only" style="display: none;"><a href="{% url 'ingredient:create' %}">Add Ingredient</a></li>
-            <li class="auth-only" style="display: none;">
-                <button type="button" id="logoutBtn" style="background: none; border: none; color: inherit; font: inherit; cursor: pointer; padding: 0;">
-                    Log out
-                </button>
-            </li>
-
-            <li class="guest-only"><a href="{% url 'accounts:auth-page' %}?mode=login">Log In</a></li>
-            <li class="guest-only"><a href="{% url 'accounts:auth-page' %}?mode=register">Register</a></li>
-            </ul>
+            {% if request.user.is_authenticated %}
+                <li><a href="{% url 'recipe:create' %}">Add Recipe</a></li>
+                <li><a href="{% url 'ingredient:create' %}">Add Ingredient</a></li>
+                {% if request.user.is_staff %}
+                    <li><a href="{% url 'fridge:dashboard' %}">Fridges</a></li>
+                {% endif %}
+                <li>
+                    <button type="button" id="logoutBtn" style="background: none; border: none; color: inherit; font: inherit; cursor: pointer; padding: 0;">
+                        Log out
+                    </button>
+                </li>
+            {% else %}
+                <li><a href="{% url 'accounts:auth-page' %}?mode=login">Log In</a></li>
+                <li><a href="{% url 'accounts:auth-page' %}?mode=register">Register</a></li>
+            {% endif %}
+        </ul>
     </div>
 </header>

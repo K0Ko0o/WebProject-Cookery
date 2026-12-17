@@ -10,18 +10,14 @@
 
     {% include 'shared/footer.html' %}
 
+
 <script>
   (function () {
-    const accessToken = localStorage.getItem('accessToken');
-    const authItems = document.querySelectorAll('.auth-only');
-    const guestItems = document.querySelectorAll('.guest-only');
-
-    if (accessToken) {
-      authItems.forEach((el) => (el.style.display = ''));
-      guestItems.forEach((el) => (el.style.display = 'none'));
-    } else {
-      authItems.forEach((el) => (el.style.display = 'none'));
-      guestItems.forEach((el) => (el.style.display = ''));
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(';').shift();
+      return '';
     }
 
     const logoutBtn = document.getElementById('logoutBtn');
@@ -41,6 +37,19 @@
           }
         }
 
+        try {
+          await fetch("{% url 'accounts:session-logout' %}", {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken'),
+            },
+            credentials: 'include',
+          });
+        } catch (err) {
+          console.error('Session logout failed:', err);
+        }
+
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('username');
@@ -49,5 +58,6 @@
     }
   })();
 </script>
+
 </body>
 </html>

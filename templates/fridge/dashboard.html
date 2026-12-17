@@ -1,0 +1,10 @@
+{% extends 'shared/base.html' %}
+{% load static %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'assets/index.css' %}">
+<div id="root" data-view="fridge"></div>
+<script type="module" src="{% static 'assets/index.js' %}"></script>
+{% endblock %}
+
+

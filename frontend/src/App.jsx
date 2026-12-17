@@ -1,12 +1,24 @@
 import { useState } from 'react';
 import './App.css';
+import FridgeDashboard from './FridgeDashboard';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+function getCookie(name) {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+  return '';
+}
+
 export default function App() {
+  const [viewMode] = useState(
+    () => document.getElementById('root')?.dataset.view || 'auth'
+  );
   const [mode, setMode] = useState(() => {
-  const params = new URLSearchParams(window.location.search);
-  return params.get('mode') === 'register' ? 'register' : 'login';}); // 'login' | 'register'
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'register' ? 'register' : 'login';
+  }); // 'login' | 'register'
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,17 +30,45 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function switchMode(nextMode) {
-  setMode(nextMode);
-  setErrors({});
-  setSuccessMessage('');
-  setPassword('');
+    setMode(nextMode);
+    setErrors({});
+    setSuccessMessage('');
+    setPassword('');
 
-  const url = new URL(window.location);
-  url.searchParams.set('mode', nextMode);
-  window.history.replaceState({}, '', url);
-}
+    const url = new URL(window.location);
+    url.searchParams.set('mode', nextMode);
+    window.history.replaceState({}, '', url);
+  }
 
-  function handleLogout() {
+  async function handleLogout() {
+    const refreshToken = localStorage.getItem('refreshToken');
+    const csrfToken = getCookie('csrftoken');
+
+    if (refreshToken) {
+      try {
+        await fetch(`${API_URL}/accounts/token/blacklist/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh: refreshToken }),
+        });
+      } catch (err) {
+        console.error('Token blacklist failed:', err);
+      }
+    }
+
+    try {
+      await fetch(`${API_URL}/accounts/session-logout/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken,
+        },
+        credentials: 'include',
+      });
+    } catch (err) {
+      console.error('Session logout failed:', err);
+    }
+
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('username');
@@ -74,10 +114,24 @@ export default function App() {
         );
         setPassword('');
         setMode('login');
+        const url = new URL(window.location);
+        url.searchParams.set('mode', 'login');
+        window.history.replaceState({}, '', url);
       } else {
         localStorage.setItem('accessToken', data.access);
         localStorage.setItem('refreshToken', data.refresh);
         localStorage.setItem('username', username);
+
+        await fetch(`${API_URL}/accounts/session-login/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken'),
+          },
+          credentials: 'include',
+          body: JSON.stringify({ username, password }),
+        });
+
         setLoggedInUser(username);
         setPassword('');
       }
@@ -90,9 +144,10 @@ export default function App() {
 
   return (
     <div className="page-wrapper">
-
       <main className="main-content">
-        {loggedInUser ? (
+        {viewMode === 'fridge' ? (
+          <FridgeDashboard />
+        ) : loggedInUser ? (
           <div className="auth-card" style={{ textAlign: 'center' }}>
             <h2 style={{ marginTop: 0 }}>Welcome back, {loggedInUser}!</h2>
             <p style={{ color: '#6c757d' }}>

@@ -11,4 +11,7 @@ urlpatterns = [
     path('login/', TokenObtainPairView.as_view(), name='token_obtain'),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('logout/', TokenBlacklistView.as_view(), name='token_blacklist'),
+    path('me/', views.CurrentUserAPI.as_view(), name='me'),
+    path('session-login/', views.SessionLoginAPI.as_view(), name='session-login'),
+    path('session-logout/', views.SessionLogoutAPI.as_view(), name='session-logout'),
 ]

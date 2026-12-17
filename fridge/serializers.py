@@ -1,0 +1,45 @@
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
+
+from fridge.models import Fridge, FridgeStock
+
+
+class FridgeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Fridge
+        fields = ['id', 'name', 'owners', 'ingredients']
+        read_only_fields = ['id', 'owners', 'ingredients']
+
+UserModel = get_user_model()
+
+class FridgeUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserModel
+        fields = ['id', 'username']
+
+class FridgeStockDetailSerializer(serializers.ModelSerializer):
+    ingredient_name = serializers.CharField(source='ingredient.name', read_only=True)
+    user_username = serializers.CharField(source='user.username', read_only=True)
+
+    class Meta:
+        model = FridgeStock
+        fields = [
+            'id',
+            'ingredient',
+            'ingredient_name',
+            'user',
+            'user_username',
+            'quantity',
+            'expiration_date',
+            'added_at',
+        ]
+
+
+class FridgeDetailSerializer(serializers.ModelSerializer):
+    owners = FridgeUserSerializer(many=True, read_only=True)
+    stock = FridgeStockDetailSerializer(source='fridge_stock', many=True, read_only=True)
+
+    class Meta:
+        model = Fridge
+        fields = ['id', 'name', 'owners', 'stock']
+        read_only_fields = ['id', 'owners', 'stock']
