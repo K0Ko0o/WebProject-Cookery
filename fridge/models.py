@@ -1,9 +1,13 @@
+import secrets
+
 from django.contrib.auth import get_user_model
-from django.db import models
+from django.db import models, transaction, IntegrityError
 
 from ingredients.models import Ingredient
 
 UserModel = get_user_model()
+def generate_invite_code():
+    return secrets.token_urlsafe(6).upper()
 
 class Fridge(models.Model):
     name = models.CharField(
@@ -19,6 +23,23 @@ class Fridge(models.Model):
         through='FridgeStock',
         related_name='fridges'
     )
+    invite_code = models.CharField(
+        max_length=50,
+        unique=True,
+        editable=False,
+    )
+
+    def save(self, *args, **kwargs):
+        if not self.invite_code:
+            for _ in range(5):
+                self.invite_code = generate_invite_code()
+                try:
+                    with transaction.atomic():
+                        return super().save(*args, **kwargs)
+                except IntegrityError:
+                    self.invite_code = ''
+            raise IntegrityError('Could not generate a unique invite_code for Fridge.')
+        return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.name

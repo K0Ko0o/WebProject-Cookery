@@ -11,18 +11,39 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from fridge.models import Fridge, FridgeMembership, FridgeStock
-from fridge.serializers import FridgeSerializer, FridgeDetailSerializer, FridgeStockSerializer, \
-    FridgeStockCreateSerializer
+from fridge.serializers import FridgeDetailSerializer, FridgeStockSerializer, \
+    FridgeStockCreateSerializer, FridgeCreateSerializer
 
 
 class FridgeCreateAPI(CreateAPIView):
     permission_classes = [IsAuthenticated]
     queryset = Fridge.objects.all()
-    serializer_class = FridgeSerializer
+    serializer_class = FridgeCreateSerializer
 
     def perform_create(self, serializer):
         fridge = serializer.save()
         FridgeMembership.objects.create(fridge=fridge, user=self.request.user)
+
+class FridgeJoinAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        code = (request.data.get('invite_code') or '').strip()
+        if not code:
+            return Response({"detail": "Invite code is needed"}, status=status.HTTP_400_BAD_REQUEST)
+
+        fridge = get_object_or_404(Fridge, invite_code__iexact=code)
+        _, created = FridgeMembership.objects.get_or_create(
+            user=request.user,
+            fridge=fridge,
+        )
+
+        if created:
+            message = f"Joined {fridge.name}!"
+        else:
+            message = f"You are already a member of this fridge!"
+
+        return Response({'id':fridge.id, "name": fridge.name, 'detail': message}, status=status.HTTP_200_OK)
 
 class FridgeListAPI(APIView):
     permission_classes = [IsAuthenticated]
@@ -32,7 +53,7 @@ class FridgeListAPI(APIView):
             'owners',
             'fridge_stock__ingredient',
             'fridge_stock__user',
-        ).filter(fridgemembership__user=request.user)).distinct()
+        ).filter(owners=request.user)).distinct()
 
         serializer = FridgeDetailSerializer(fridges, many=True)
         return Response(data=serializer.data, status=status.HTTP_200_OK)

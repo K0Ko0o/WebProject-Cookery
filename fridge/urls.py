@@ -5,6 +5,7 @@ from fridge import views
 app_name = 'fridge'
 urlpatterns = [
     path('create/', views.FridgeCreateAPI.as_view(), name='create'),
+    path('join/', views.FridgeJoinAPIView.as_view(), name='join'),
     path('admin-list/', views.FridgeAdminListAPI.as_view(), name='admin-list'),
     path('admin-detail/<int:pk>/', views.FridgeAdminDetailAPI.as_view(), name='admin-detail'),
     path('dashboard/', views.FridgeDashboardPageView.as_view(), name='dashboard'),

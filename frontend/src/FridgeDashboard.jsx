@@ -120,7 +120,14 @@ export default function FridgeDashboard() {
   const [fridges, setFridges] = useState([]);
   const [fridge, setFridge] = useState(null);
   const [ingredients, setIngredients] = useState([]);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [newFridgeName, setNewFridgeName] = useState('');
+
+  // Join fridge state
+  const [showJoinForm, setShowJoinForm] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   // Edit fridge state (used in both list cards and detail page)
   const [editingFridgeId, setEditingFridgeId] = useState(null);
@@ -242,6 +249,56 @@ export default function FridgeDashboard() {
     setEditName(item.name);
   }
 
+  async function handleCopyCode(code) {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      setStatusMessage(`Invite code: ${code}`);
+    }
+  }
+
+  async function handleJoinFridge(e) {
+    e.preventDefault();
+    setError('');
+    setStatusMessage('');
+
+    const trimmed = inviteCode.trim();
+    if (!trimmed) {
+      setError('Please enter an invite code.');
+      return;
+    }
+
+    setJoining(true);
+    try {
+      const response = await authFetch(`${API_URL}/fridge/join/`, {
+        method: 'POST',
+        body: JSON.stringify({ invite_code: trimmed }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(
+          Array.isArray(data.invite_code)
+            ? data.invite_code.join(' ')
+            : data.detail || 'Could not join fridge with that code.'
+        );
+        return;
+      }
+
+      setStatusMessage(data.detail || `Joined "${data.name || 'fridge'}"!`);
+      setInviteCode('');
+      setShowJoinForm(false);
+      await fetchFridges(viewMode);
+    } catch (err) {
+      setError(err.message || 'Unable to connect to the server.');
+    } finally {
+      setJoining(false);
+    }
+  }
+
   async function handleSaveFridgeEdit(e, targetId) {
     e.preventDefault();
     setError('');
@@ -334,11 +391,6 @@ export default function FridgeDashboard() {
     setError('');
     setStatusMessage('');
 
-    if (!user?.is_staff) {
-      setError('Admin access required to create a fridge.');
-      return;
-    }
-
     const trimmed = newFridgeName.trim();
     if (!trimmed) {
       setError('Please enter a fridge name.');
@@ -351,7 +403,7 @@ export default function FridgeDashboard() {
         body: JSON.stringify({ name: trimmed }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         setError(
           Array.isArray(data.name)
@@ -361,8 +413,13 @@ export default function FridgeDashboard() {
         return;
       }
 
-      setStatusMessage(`Created "${data.name}"!`);
+      setStatusMessage(
+        data.invite_code
+          ? `Created "${data.name}"! Invite code: ${data.invite_code}`
+          : `Created "${data.name}"!`
+      );
       setNewFridgeName('');
+      setShowCreateForm(false);
       await fetchFridges(viewMode);
     } catch (err) {
       setError(err.message || 'Unable to connect to the server.');
@@ -411,8 +468,25 @@ export default function FridgeDashboard() {
         </div>
 
         <div className="auth-card" style={{ maxWidth: '100%', marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h1 style={{ margin: 0 }}>{fridge.name}</h1>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div>
+              <h1 style={{ margin: 0 }}>{fridge.name}</h1>
+              {fridge.invite_code && (
+                <div style={{ marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', color: '#6c757d' }}>
+                  <span>
+                    Invite code: <code style={{ fontWeight: 700, color: '#212529' }}>{fridge.invite_code}</code>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    style={{ width: 'auto', padding: '0.2rem 0.6rem', fontSize: '0.8rem' }}
+                    onClick={() => handleCopyCode(fridge.invite_code)}
+                  >
+                    {copiedCode ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+              )}
+            </div>
             <button
               type="button"
               className="btn-primary"
@@ -537,7 +611,16 @@ export default function FridgeDashboard() {
 
   return (
     <div className="main-content" style={{ maxWidth: '800px', margin: '0 auto', padding: '1rem' }}>
-      <div className="header-block" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+      <div
+        className="header-block"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '1rem',
+          flexWrap: 'wrap',
+        }}
+      >
         <div>
           <h1 style={{ marginBottom: '0.25rem' }}>
             {isMinePage || viewMode === 'mine' ? 'My Fridges' : 'Fridge Management (All Fridges)'}
@@ -549,30 +632,60 @@ export default function FridgeDashboard() {
           </p>
         </div>
 
-        {showAdminControls && (
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ width: 'auto', padding: '0.45rem 0.9rem', opacity: viewMode === 'mine' ? 1 : 0.7 }}
-              onClick={() => handleSwitchMode('mine')}
-            >
-              My Fridges
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ width: 'auto', padding: '0.45rem 0.9rem', opacity: viewMode === 'admin' ? 1 : 0.7 }}
-              onClick={() => handleSwitchMode('admin')}
-            >
-              All Fridges
-            </button>
-          </div>
-        )}
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ width: 'auto', padding: '0.45rem 0.9rem' }}
+            onClick={() => {
+              setError('');
+              setStatusMessage('');
+              setShowJoinForm(false);
+              setShowCreateForm((prev) => !prev);
+            }}
+          >
+            {showCreateForm ? 'Cancel' : '+ Add Fridge'}
+          </button>
+
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ width: 'auto', padding: '0.45rem 0.9rem', opacity: 0.9 }}
+            onClick={() => {
+              setError('');
+              setStatusMessage('');
+              setShowCreateForm(false);
+              setShowJoinForm((prev) => !prev);
+            }}
+          >
+            {showJoinForm ? 'Cancel' : 'Join Fridge'}
+          </button>
+
+          {showAdminControls && (
+            <>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ width: 'auto', padding: '0.45rem 0.9rem', opacity: viewMode === 'mine' ? 1 : 0.7 }}
+                onClick={() => handleSwitchMode('mine')}
+              >
+                My Fridges
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ width: 'auto', padding: '0.45rem 0.9rem', opacity: viewMode === 'admin' ? 1 : 0.7 }}
+                onClick={() => handleSwitchMode('admin')}
+              >
+                All Fridges
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
-      {showAdminControls && (
-        <div className="auth-card" style={{ marginBottom: '2rem', maxWidth: '100%' }}>
+      {showCreateForm && (
+        <div className="auth-card" style={{ marginBottom: '1.5rem', maxWidth: '100%' }}>
           <h3 style={{ marginTop: 0 }}>Create a Fridge</h3>
           <form onSubmit={handleCreateFridge} style={{ display: 'flex', gap: '0.75rem' }}>
             <input
@@ -582,9 +695,35 @@ export default function FridgeDashboard() {
               value={newFridgeName}
               onChange={(e) => setNewFridgeName(e.target.value)}
               style={{ flex: 1 }}
+              required
             />
             <button type="submit" className="btn-primary" style={{ width: 'auto', padding: '0 1.25rem' }}>
               Create
+            </button>
+          </form>
+        </div>
+      )}
+
+      {showJoinForm && (
+        <div className="auth-card" style={{ marginBottom: '1.5rem', maxWidth: '100%' }}>
+          <h3 style={{ marginTop: 0 }}>Join a Fridge</h3>
+          <form onSubmit={handleJoinFridge} style={{ display: 'flex', gap: '0.75rem' }}>
+            <input
+              type="text"
+              className="form-input"
+              placeholder="Enter invite code (e.g. 8K4P92)"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value)}
+              style={{ flex: 1 }}
+              required
+            />
+            <button
+              type="submit"
+              className="btn-primary"
+              style={{ width: 'auto', padding: '0 1.25rem' }}
+              disabled={joining}
+            >
+              {joining ? 'Joining...' : 'Join'}
             </button>
           </form>
         </div>
@@ -616,6 +755,11 @@ export default function FridgeDashboard() {
                     <h2 style={{ margin: 0 }}>{item.name}</h2>
                     <div style={{ marginTop: '0.35rem', fontSize: '0.9rem', color: '#6c757d' }}>
                       ID: #{item.id}
+                      {item.invite_code && (
+                        <>
+                          {' '}· Code: <code>{item.invite_code}</code>
+                        </>
+                      )}
                       {item.owners?.length > 0 && (
                         <> · Owners: {item.owners.map((o) => (typeof o === 'object' ? o.username : `#${o}`)).join(', ')}</>
                       )}

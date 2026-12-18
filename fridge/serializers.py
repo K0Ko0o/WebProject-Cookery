@@ -4,11 +4,11 @@ from rest_framework import serializers
 from fridge.models import Fridge, FridgeStock
 
 
-class FridgeSerializer(serializers.ModelSerializer):
+class FridgeCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Fridge
-        fields = ['id', 'name', 'owners', 'ingredients']
-        read_only_fields = ['id', 'owners', 'ingredients']
+        fields = ['id', 'name', 'invite_code']
+        read_only_fields = ['id', 'invite_code']
 
 UserModel = get_user_model()
 
@@ -41,8 +41,8 @@ class FridgeDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Fridge
-        fields = ['id', 'name', 'owners', 'stock']
-        read_only_fields = ['id', 'owners', 'stock']
+        fields = ['id', 'name', 'owners', 'stock', 'invite_code']
+        read_only_fields = ['id', 'owners', 'stock', 'invite_code']
 
 class FridgeStockSerializer(serializers.ModelSerializer):
     ingredient_name = serializers.CharField(source="ingredient.name", read_only=True)
