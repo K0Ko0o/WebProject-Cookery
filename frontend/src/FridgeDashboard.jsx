@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const INGREDIENTS_ENDPOINT = '/ingredients/api/';
 
 function getCookie(name) {
@@ -72,6 +72,28 @@ function buildHeaders({ includeJson = false, includeCsrf = false, includeAuth = 
   return headers;
 }
 
+async function tryRefreshAccessToken() {
+  const refreshToken = localStorage.getItem('refreshToken');
+  if (!refreshToken) return null;
+
+  try {
+    const res = await fetch(`${API_URL}/accounts/token/refresh/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh: refreshToken }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data.access) {
+      localStorage.setItem('accessToken', data.access);
+      return data.access;
+    }
+  } catch {
+    // Fall through to null
+  }
+  return null;
+}
+
 async function authFetch(url, options = {}) {
   const { headers: customHeaders = {}, ...rest } = options;
   const method = (rest.method || 'GET').toUpperCase();
@@ -91,21 +113,38 @@ async function authFetch(url, options = {}) {
   });
 
   if (response.status === 401 && localStorage.getItem('accessToken')) {
-    localStorage.removeItem('accessToken');
-    const retryHeaders = {
-      ...buildHeaders({
-        includeJson: Boolean(rest.body),
-        includeCsrf: isMutation,
-        includeAuth: false,
-      }),
-      ...customHeaders,
-    };
-    delete retryHeaders.Authorization;
-    response = await fetch(url, {
-      ...rest,
-      credentials: 'include',
-      headers: retryHeaders,
-    });
+    const refreshed = await tryRefreshAccessToken();
+    if (refreshed) {
+      response = await fetch(url, {
+        ...rest,
+        credentials: 'include',
+        headers: {
+          ...buildHeaders({
+            includeJson: Boolean(rest.body),
+            includeCsrf: isMutation,
+            includeAuth: true,
+          }),
+          Authorization: `Bearer ${refreshed}`,
+          ...customHeaders,
+        },
+      });
+    } else {
+      localStorage.removeItem('accessToken');
+      const retryHeaders = {
+        ...buildHeaders({
+          includeJson: Boolean(rest.body),
+          includeCsrf: isMutation,
+          includeAuth: false,
+        }),
+        ...customHeaders,
+      };
+      delete retryHeaders.Authorization;
+      response = await fetch(url, {
+        ...rest,
+        credentials: 'include',
+        headers: retryHeaders,
+      });
+    }
   }
 
   return response;

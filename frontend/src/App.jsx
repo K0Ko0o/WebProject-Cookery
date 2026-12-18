@@ -2,13 +2,19 @@ import { useState } from 'react';
 import './App.css';
 import FridgeDashboard from './FridgeDashboard';
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 function getCookie(name) {
   const value = `; ${document.cookie}`;
   const parts = value.split(`; ${name}=`);
   if (parts.length === 2) return parts.pop().split(';').shift();
   return '';
+}
+
+function formatFieldError(error) {
+  if (!error) return '';
+  if (Array.isArray(error)) return error.join(' ');
+  return String(error);
 }
 
 export default function App() {
@@ -46,7 +52,7 @@ export default function App() {
 
     if (refreshToken) {
       try {
-        await fetch(`${API_URL}/accounts/token/blacklist/`, {
+        await fetch(`${API_URL}/accounts/logout/`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh: refreshToken }),
@@ -122,15 +128,25 @@ export default function App() {
         localStorage.setItem('refreshToken', data.refresh);
         localStorage.setItem('username', username);
 
-        await fetch(`${API_URL}/accounts/session-login/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken'),
-          },
-          credentials: 'include',
-          body: JSON.stringify({ username, password }),
-        });
+        try {
+          const sessionRes = await fetch(`${API_URL}/accounts/session-login/`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCookie('csrftoken'),
+            },
+            credentials: 'include',
+            body: JSON.stringify({ username, password }),
+          });
+
+          if (!sessionRes.ok) {
+            console.warn(
+              `Session login returned ${sessionRes.status}; JWT auth is still active.`
+            );
+          }
+        } catch (sessionErr) {
+          console.error('Session login failed:', sessionErr);
+        }
 
         setLoggedInUser(username);
         setPassword('');
@@ -182,7 +198,7 @@ export default function App() {
 
               {errors.detail && (
                 <div className="alert alert-danger" role="alert">
-                  {errors.detail}
+                  {formatFieldError(errors.detail)}
                 </div>
               )}
 
@@ -200,7 +216,7 @@ export default function App() {
                   />
                   {errors.username && (
                     <div className="field-error">
-                      {errors.username.join(' ')}
+                      {formatFieldError(errors.username)}
                     </div>
                   )}
                 </div>
@@ -218,7 +234,7 @@ export default function App() {
                     />
                     {errors.email && (
                       <div className="field-error">
-                        {errors.email.join(' ')}
+                        {formatFieldError(errors.email)}
                       </div>
                     )}
                   </div>
@@ -241,7 +257,7 @@ export default function App() {
                   />
                   {errors.password && (
                     <div className="field-error">
-                      {errors.password.join(' ')}
+                      {formatFieldError(errors.password)}
                     </div>
                   )}
                 </div>
