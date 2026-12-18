@@ -1,7 +1,7 @@
 from django import forms
 
 from djangoproject.mixins import DisabledForm
-from ingredients.models import Supermarket, Ingredient
+from ingredients.models import Ingredient
 
 
 class IngredientSearchForm(forms.Form):
@@ -12,11 +12,6 @@ class IngredientSearchForm(forms.Form):
             'placeholder' : "Search by ingredient name"
         })
     )
-    category = forms.ModelChoiceField(
-        queryset=Supermarket.objects.all(),
-        required=False,
-        empty_label='All supermarkets',
-    )
 
 class IngredientBaseForm(forms.ModelForm):
     class Meta:
@@ -25,7 +20,6 @@ class IngredientBaseForm(forms.ModelForm):
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "Enter ingredient name here"}),
             "calories_per_100_grams": forms.TextInput(attrs={"placeholder": "How many calories does the ingredient have per 100 grams?"}),
-            "supermarket": forms.TextInput(attrs={"placeholder": "Where did you buy this ingredient?"}),
         }
 
 class IngredientCreateForm(IngredientBaseForm):
