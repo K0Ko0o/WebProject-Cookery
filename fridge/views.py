@@ -61,13 +61,13 @@ class FridgeListAPI(APIView):
 class FridgeListTemplate(TemplateView):
     template_name = 'fridge/my-fridges.html'
 
-class FridgeDetailUpdateAPIView(APIView):
+class FridgeDetailUpdateDestroyAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get_object(self, pk):
         fridge =  get_object_or_404(Fridge, pk=pk)
         if not self.request.user.can_access_fridge(fridge):
-            raise PermissionDenied('User is not part of this fridge!')
+            raise PermissionDenied('You are not part of this fridge!')
         return fridge
 
     def get(self, request, pk):

@@ -129,9 +129,10 @@ export default function FridgeDashboard() {
   const [joining, setJoining] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Edit fridge state (used in both list cards and detail page)
+  // Edit & delete fridge state
   const [editingFridgeId, setEditingFridgeId] = useState(null);
   const [editName, setEditName] = useState('');
+  const [deletingFridge, setDeletingFridge] = useState(false);
 
   // Add ingredient state (detail page only)
   const [ingredientId, setIngredientId] = useState('');
@@ -335,6 +336,35 @@ export default function FridgeDashboard() {
     }
   }
 
+  async function handleDeleteFridge(targetId) {
+    setError('');
+    setStatusMessage('');
+
+    const confirmed = window.confirm(
+      'Delete this fridge? This will also remove its memberships and stock records.'
+    );
+    if (!confirmed) return;
+
+    setDeletingFridge(true);
+    try {
+      const response = await authFetch(`${API_URL}/fridge/${targetId}/`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setError(data.detail || 'Could not delete fridge.');
+        return;
+      }
+
+      window.location.href = user?.is_staff ? '/fridge/dashboard/' : '/fridge/mine/';
+    } catch (err) {
+      setError(err.message || 'Unable to connect to the server.');
+    } finally {
+      setDeletingFridge(false);
+    }
+  }
+
   async function handleAddStock(e) {
     e.preventDefault();
     if (!detailFridgeId) return;
@@ -487,14 +517,25 @@ export default function FridgeDashboard() {
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ width: 'auto', padding: '0.4rem 0.9rem' }}
-              onClick={() => (isEditing ? setEditingFridgeId(null) : startEditing(fridge))}
-            >
-              {isEditing ? 'Cancel' : 'Edit Fridge'}
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ width: 'auto', padding: '0.4rem 0.9rem' }}
+                onClick={() => (isEditing ? setEditingFridgeId(null) : startEditing(fridge))}
+              >
+                {isEditing ? 'Cancel' : 'Edit Fridge'}
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ width: 'auto', padding: '0.4rem 0.9rem', background: '#842029' }}
+                disabled={deletingFridge}
+                onClick={() => handleDeleteFridge(fridge.id)}
+              >
+                {deletingFridge ? 'Deleting...' : 'Delete Fridge'}
+              </button>
+            </div>
           </div>
 
           {isEditing && (
