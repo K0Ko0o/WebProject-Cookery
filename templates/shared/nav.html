@@ -1,32 +1,70 @@
-<header>
+{% with url_name=request.resolver_match.url_name %}
     <div class="container nav-container">
-        <a href="{% url 'common:homepage' %}" class="logo">Mandja</a>
+    <ul class="nav-links" id="navLinks">
+        <li>
+            <a href="{% url 'common:homepage' %}"
+               class="{% if url_name == 'homepage' %}active{% endif %}">
+                Home
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'recipe:list' %}"
+               class="{% if url_name == 'list' and request.resolver_match.app_name == 'recipe' %}active{% endif %}">
+                Recipes
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'ingredient:list' %}"
+               class="{% if url_name == 'list' and request.resolver_match.app_name == 'ingredient' %}active{% endif %}">
+                Ingredients
+            </a>
+        </li>
 
-        <ul class="nav-links" id="navLinks">
-            <li><a href="{% url 'common:homepage' %}" class="active">Home</a></li>
-            <li><a href="{% url 'recipe:list' %}">Recipes</a></li>
-            <li><a href="{% url 'ingredient:list' %}">Ingredients</a></li>
+        {% if request.user.is_authenticated %}
+            <li>
+                <a href="{% url 'recipe:create' %}"
+                   class="{% if url_name == 'create' and request.resolver_match.app_name == 'recipe' %}active{% endif %}">
+                    Add Recipe
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'ingredient:create' %}"
+                   class="{% if url_name == 'create' and request.resolver_match.app_name == 'ingredient' %}active{% endif %}">
+                    Add Ingredient
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'fridge:user-list' %}"
+                   class="{% if url_name == 'user-list' or url_name == 'detail-page' %}active{% endif %}">
+                    My Fridges
+                </a>
+            </li>
 
-            {% if request.user.is_authenticated %}
-                <li><a href="{% url 'recipe:create' %}">Add Recipe</a></li>
-                <li><a href="{% url 'ingredient:create' %}">Add Ingredient</a></li>
-                <li><a href="{% url 'fridge:user-list' %}">My Fridges</a></li>
-
-
-                {% if request.user.is_staff %}
-                    <li><a href="{% url 'fridge:dashboard' %}">Fridges Database</a></li>
-                {% endif %}
-
-
+            {% if request.user.is_staff %}
                 <li>
-                    <button type="button" id="logoutBtn" style="background: none; border: none; color: inherit; font: inherit; cursor: pointer; padding: 0;">
-                        Log out
-                    </button>
+                    <a href="{% url 'fridge:dashboard' %}"
+                       class="{% if url_name == 'dashboard' %}active{% endif %}">
+                        Fridges Database
+                    </a>
                 </li>
-            {% else %}
-                <li><a href="{% url 'accounts:auth-page' %}?mode=login">Log In</a></li>
-                <li><a href="{% url 'accounts:auth-page' %}?mode=register">Register</a></li>
             {% endif %}
-        </ul>
+
+            <li>
+                <button type="button" id="logoutBtn" style="background: none; border: none; color: inherit; font: inherit; cursor: pointer; padding: 0;">
+                    Log out
+                </button>
+            </li>
+        {% else %}
+            <li>
+                <a href="{% url 'accounts:auth-page' %}?mode=login"
+                   class="{% if url_name == 'auth-page' %}active{% endif %}">
+                    Log In
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'accounts:auth-page' %}?mode=register">Register</a>
+            </li>
+        {% endif %}
+    </ul>
     </div>
-</header>
+{% endwith %}
