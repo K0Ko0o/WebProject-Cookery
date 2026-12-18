@@ -24,7 +24,7 @@ class IngredientBaseForm(forms.ModelForm):
         fields = '__all__'
         widgets = {
             "name": forms.TextInput(attrs={"placeholder": "Enter ingredient name here"}),
-            "calories_per_100_grams": forms.TextInput(attrs={"placeholder": "How many categories does the ingredient have per 100 grams?"}),
+            "calories_per_100_grams": forms.TextInput(attrs={"placeholder": "How many calories does the ingredient have per 100 grams?"}),
             "supermarket": forms.TextInput(attrs={"placeholder": "Where did you buy this ingredient?"}),
         }
 
