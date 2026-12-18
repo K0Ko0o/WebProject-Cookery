@@ -10,9 +10,14 @@
             {% if request.user.is_authenticated %}
                 <li><a href="{% url 'recipe:create' %}">Add Recipe</a></li>
                 <li><a href="{% url 'ingredient:create' %}">Add Ingredient</a></li>
+                <li><a href="{% url 'fridge:user-list' %}">My Fridges</a></li>
+
+
                 {% if request.user.is_staff %}
-                    <li><a href="{% url 'fridge:dashboard' %}">Fridges</a></li>
+                    <li><a href="{% url 'fridge:dashboard' %}">Fridges Database</a></li>
                 {% endif %}
+
+
                 <li>
                     <button type="button" id="logoutBtn" style="background: none; border: none; color: inherit; font: inherit; cursor: pointer; padding: 0;">
                         Log out

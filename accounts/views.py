@@ -20,7 +20,7 @@ class RegisterUserView(CreateAPIView):
 class CurrentUserAPI(APIView):
     permission_classes = [IsAuthenticated]
 
-    def get(self):
+    def get(self, request):
         return Response({
             'id':self.request.user.id,
             'username':self.request.user.username,
