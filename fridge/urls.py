@@ -9,5 +9,8 @@ urlpatterns = [
     path('admin-detail/<int:pk>/', views.FridgeAdminDetailAPI.as_view(), name='admin-detail'),
     path('dashboard/', views.FridgeDashboardPageView.as_view(), name='dashboard'),
     path('my-fridges/', views.FridgeListAPI.as_view(), name='user-list-api'),
-    path('mine/', views.FridgeListTemplate.as_view(), name='user-list')
+    path('mine/', views.FridgeListTemplate.as_view(), name='user-list'),
+    path("<int:pk>/", views.FridgeDetailUpdateAPIView.as_view(), name="detail-update"),
+    path("<int:pk>/stock/", views.FridgeStockAddAPIView.as_view(), name="stock-add"),
+    path('<int:pk>/view/', views.FridgeDetailTemplateView.as_view(), name='detail-page'),
 ]

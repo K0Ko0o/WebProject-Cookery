@@ -32,6 +32,14 @@ class AppUser(AbstractBaseUser, PermissionsMixin):
             role='owner'
         ).exists()
 
+    def can_access_fridge(self, fridge):
+        if not self.is_authenticated:
+            return False
+        if self.is_staff:
+            return True
+        from fridge.models import FridgeMembership
+        return FridgeMembership.objects.filter(fridge=fridge, user=self).exists()
+
 UserModel = get_user_model()
 
 class Profile(models.Model):

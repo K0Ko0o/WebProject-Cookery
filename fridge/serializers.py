@@ -43,3 +43,31 @@ class FridgeDetailSerializer(serializers.ModelSerializer):
         model = Fridge
         fields = ['id', 'name', 'owners', 'stock']
         read_only_fields = ['id', 'owners', 'stock']
+
+class FridgeStockSerializer(serializers.ModelSerializer):
+    ingredient_name = serializers.CharField(source="ingredient.name", read_only=True)
+    user_username = serializers.CharField(source="user.username", read_only=True)
+
+    class Meta:
+        model = FridgeStock
+        fields = [
+            "id",
+            "ingredient",
+            "ingredient_name",
+            "user",
+            "user_username",
+            "quantity",
+            "expiration_date",
+        ]
+        read_only_fields = ["id", "user"]
+
+
+class FridgeStockCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FridgeStock
+        fields = ["ingredient", "quantity", "expiration_date"]
+
+    def validate_quantity(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Quantity must be greater than 0.")
+        return value

@@ -11,5 +11,6 @@ urlpatterns = [
         path('detail/', views.ingredients_detail_view, name='detail'),
         path('edit/', views.ingredients_edit_view, name='edit'),
         path('delete/', views.ingredients_delete_view, name='delete'),
-    ]))
+    ])),
+    path("api/", views.IngredientListAPIView.as_view(), name="api-list"),
 ]

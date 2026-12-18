@@ -3,9 +3,12 @@ from difflib import context_diff
 from django.http.request import HttpRequest
 from django.http.response import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from rest_framework.generics import ListAPIView
+from rest_framework.permissions import IsAuthenticated
 
 from ingredients.forms import IngredientSearchForm, IngredientCreateForm, IngredientEditForm, IngredientDeleteForm
 from ingredients.models import Ingredient
+from ingredients.serializers import IngredientSerializer
 
 
 def ingredients_list_view(request: HttpRequest) -> HttpResponse:
@@ -78,4 +81,9 @@ def ingredients_detail_view(request: HttpRequest, pk: int) -> HttpResponse:
     }
 
     return render(request, 'ingredients/ingredient-detail.html', context)
+
+class IngredientListAPIView(ListAPIView):
+    queryset = Ingredient.objects.order_by("name")
+    serializer_class = IngredientSerializer
+    permission_classes = [IsAuthenticated]
 
